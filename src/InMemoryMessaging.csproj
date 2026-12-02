@@ -23,8 +23,8 @@
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
         <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-        <PackageReference Include="OpenTelemetry" Version="1.20.1" />
-        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.9.0" />
+        <PackageReference Include="OpenTelemetry" Version="1.21.0" />
+        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.10.0" />
     </ItemGroup>
 
     <ItemGroup>
