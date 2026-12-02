@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Title>InMemoryMessaging</Title>
         <Authors>MirolimMajidov</Authors>
@@ -14,17 +14,14 @@
         <NeutralLanguage>en</NeutralLanguage>
         <PackageId>AlifCapital.InMemoryMessaging</PackageId>
         <AssemblyName>AlifCapital.InMemoryMessaging</AssemblyName>
-        <Version>10.0.7</Version>
+        <Version>11.0.0</Version>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="DistributedLock.Core" Version="1.0.9" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-        <PackageReference Include="OpenTelemetry" Version="1.20.1" />
-        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.9.0" />
+        <PackageReference Include="OpenTelemetry" Version="1.21.0" />
+        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.10.0" />
     </ItemGroup>
 
     <ItemGroup>
