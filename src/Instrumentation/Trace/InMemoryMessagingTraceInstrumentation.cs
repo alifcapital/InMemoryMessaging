@@ -5,12 +5,41 @@ namespace InMemoryMessaging.Instrumentation.Trace;
 /// <summary>
 /// The EventBus instrumentation to create a trace activity 
 /// </summary>
-internal struct InMemoryMessagingTraceInstrumentation
+public struct InMemoryMessagingTraceInstrumentation
 {
+    #region Constants
+    
     /// <summary>
     /// The instrumentation name
     /// </summary>
     internal const string InstrumentationName = "InMemoryMessaging";
+    
+    /// <summary>
+    /// The tag to add the event payload to a trace. Since it is used to add an OpenTelemetry event, it should be uppercase.
+    /// </summary>
+    public const string EventPayloadTag = "Event.Payload";
+    
+    /// <summary>
+    /// The tag to add the event id to a trace
+    /// </summary>
+    public const string EventIdTag = "event.id";
+
+    /// <summary>
+    /// The tag to add the messaging system name to a trace for being able to filter the spans from the tracing system.
+    /// </summary>
+    public const string SpanTypeTagName = "messaging.system";
+    
+    /// <summary>
+    /// The tag to add the event type to a trace
+    /// </summary>
+    public const string EventTypeTag = "event.type";
+    
+    /// <summary>
+    /// The tag to add the span/category type of event to a trace
+    /// </summary>
+    private const string SpanTypeValue = "In-memory";
+
+    #endregion
     
     /// <summary>
     /// Determines whether the instrumentation is enabled or not.
@@ -27,20 +56,21 @@ internal struct InMemoryMessagingTraceInstrumentation
     /// Also adds span type for being able to filter the spans from the tracing system.
     /// </summary>
     /// <param name="name">Name of new activity</param>
+    /// <param name="messageType">The type name of processing in-memory message.</param>
     /// <param name="kind">Type of new activity. The default is <see cref="ActivityKind.Internal"/></param>
-    /// <returns>Newly created an open telemetry activity</returns>
-    internal static Activity StartActivity(string name, ActivityKind kind = ActivityKind.Producer)
+    /// <returns>Newly created an OpenTelemetry activity</returns>
+    internal static Activity StartActivity(string name, string messageType, ActivityKind kind = ActivityKind.Producer)
     {
         if (!IsEnabled) return null;
 
         var traceParentId = Activity.Current?.Id;
         ActivityContext.TryParse(traceParentId, null, out ActivityContext parentContext);
-        var activity = ActivitySource.StartActivity(name, kind, parentContext);
-        if (activity == null) return null;
-        
-        const string spanTypeTagName = "messaging.system";
-        const string spanTypeValue = "In-memory";
-        activity.AddTag(spanTypeTagName, spanTypeValue);
+        var tags = new ActivityTagsCollection
+        {
+            { SpanTypeTagName, SpanTypeValue },
+            { EventTypeTag, messageType }
+        };
+        var activity = ActivitySource.StartActivity(name, kind, parentContext, tags);
 
         return activity;
     }

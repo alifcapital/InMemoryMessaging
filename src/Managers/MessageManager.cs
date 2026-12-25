@@ -40,13 +40,14 @@ internal class MessageManager(
     /// <param name="typesOfHandler">The types of the handler.</param>
     internal static void AddHandlers(Type typeOfMessage, Type[] typesOfHandler)
     {
-       const string handleMethodName = nameof(IMessageHandler<>.HandleAsync);
-       
-       var handlersWithMethod = typesOfHandler.Select(handlerType =>
+        const string handleMethodName = nameof(IMessageHandler<>.HandleAsync);
+
+        var handlersWithMethod = typesOfHandler.Select(handlerType =>
         {
             var handleMethod = handlerType.GetMethod(handleMethodName);
             if (handleMethod is null)
-                throw new InMemoryMessagingException($"The handler '{handlerType.Name}' must implement the '{handleMethodName}' method.");
+                throw new InMemoryMessagingException(
+                    $"The handler '{handlerType.Name}' must implement the '{handleMethodName}' method.");
 
             return new MessageHandlerInformation
             {
@@ -55,7 +56,8 @@ internal class MessageManager(
             };
         }).ToArray();
 
-        var messageTypeHandlers = AllHandlers.GetOrAdd(typeOfMessage.Name, _ => new ConcurrentDictionary<Type, MessageHandlerInformation[]>());
+        var messageTypeHandlers = AllHandlers.GetOrAdd(typeOfMessage.Name,
+            _ => new ConcurrentDictionary<Type, MessageHandlerInformation[]>());
         messageTypeHandlers[typeOfMessage] = handlersWithMethod;
     }
 
@@ -75,18 +77,18 @@ internal class MessageManager(
     public async Task PublishAsync<TMessage>(TMessage message) where TMessage : class, IMessage
     {
         var messageName = message.GetType().Name;
-        if (!TryGetHandlersByMessageName(messageName, out var messageHandlerInformation))
+        if (!TryGetHandlersByMessageName(messageName, out _))
             return;
 
-        using var activity = InMemoryMessagingTraceInstrumentation.StartActivity($"DomainEvent: Executing handler(s) of the '{messageName}' memory message.");
-
+        using var activity = InMemoryMessagingTraceInstrumentation.StartActivity(
+            $"DomainEvent: Executing handler(s) of the '{messageName}' memory message.", messageName);
         try
         {
             // Runs the code of the application before the handlers.
             OnExecutingReceivedMessage(message, serviceProvider);
         }
         catch (Exception ex)
-        {   
+        {
             /*
              * The subscriber of the ExecutingMessageHandlers event failed before any handler ran. Nothing was done
              * yet, so the message is not stored for the retry and the exception goes to the caller.
@@ -98,9 +100,7 @@ internal class MessageManager(
         if (failures.Count == 0)
             return;
 
-        activity?.SetStatus(ActivityStatusCode.Error);
-
-        var failedMessageId = await TryStoreFailedMessageAsync(message, messageName, failures);
+        var failedMessageId = await TryStoreFailedMessageAsync(message, messageName, failures, activity);
         throw new InMemoryMessagePublishException(BuildFailureMessage(messageName, failedMessageId),
             failures.Select(failure => failure.Exception));
     }
@@ -120,7 +120,7 @@ internal class MessageManager(
         string[] handlerFilter)
     {
         TryGetHandlersByMessageName(message.GetType().Name, out var messageHandlerInformation);
-        
+
         var failures = new List<HandlerFailure>();
         var publishingMessageType = message.GetType();
 
@@ -149,7 +149,8 @@ internal class MessageManager(
                 }
                 catch (Exception ex)
                 {
-                    failures.Add(new HandlerFailure(handlerInfo.MessageHandlerType, ex, ex.ToFailureReason(options.MaxFailureReasonLength)));
+                    failures.Add(new HandlerFailure(handlerInfo.MessageHandlerType, ex,
+                        ex.ToFailureReason(options.MaxFailureReasonLength)));
                 }
             }
         }
@@ -198,7 +199,8 @@ internal class MessageManager(
     /// <param name="handlerInfo">The type of the handler and its handling method.</param>
     /// <param name="message">The message to pass to the handler.</param>
     /// <param name="scopedProvider">The service provider to resolve the handler from.</param>
-    private static async Task InvokeHandlerAsync(MessageHandlerInformation handlerInfo, object message, IServiceProvider scopedProvider)
+    private static async Task InvokeHandlerAsync(MessageHandlerInformation handlerInfo, object message,
+        IServiceProvider scopedProvider)
     {
         var messageHandler = scopedProvider.GetRequiredService(handlerInfo.MessageHandlerType);
         await (Task)handlerInfo.HandleMethod.Invoke(messageHandler, [message])!;
@@ -211,8 +213,10 @@ internal class MessageManager(
     /// <param name="message">The published message.</param>
     /// <param name="messageName">The name of the type of the message.</param>
     /// <param name="failures">The failure of each handler which has thrown.</param>
+    /// <param name="activity">The activity main trace to attach message information.</param>
     /// <returns>Returns the id of the stored message, or null when it is not stored.</returns>
-    private async Task<Guid?> TryStoreFailedMessageAsync(IMessage message, string messageName, List<HandlerFailure> failures)
+    private async Task<Guid?> TryStoreFailedMessageAsync(IMessage message, string messageName,
+        List<HandlerFailure> failures, Activity activity)
     {
         if (failedMessageRepository is null)
             return null;
@@ -230,17 +234,24 @@ internal class MessageManager(
             return null;
         }
 
+        activity?.SetStatus(ActivityStatusCode.Error);
+        activity?.AddEvent(InMemoryMessagingTraceInstrumentation.EventPayloadTag, payload);
+
         try
         {
             var failedMessage = CreateFailedMessage(message, payload, failures);
             await failedMessageRepository.AddAsync(failedMessage, CancellationToken.None);
+            
+            activity?.SetTag(InMemoryMessagingTraceInstrumentation.EventIdTag, failedMessage.Id);
+            
             return failedMessage.Id;
         }
         catch (Exception exception)
         {
+            var failedHandlers = string.Join(", ", failures.Select(failure => failure.HandlerFullName));
             logger.LogError(exception,
                 "Could not store the '{MessageName}' message to retry its failed handlers. The failed handlers: {FailedHandlers}",
-                messageName, string.Join(", ", failures.Select(failure => failure.HandlerFullName)));
+                messageName, failedHandlers);
             return null;
         }
     }
@@ -291,7 +302,8 @@ internal class MessageManager(
                 continue;
 
             var sourceProperty = sourceProperties.FirstOrDefault(property =>
-                property.Name == targetProperty.Name && property.CanRead && targetProperty.PropertyType.IsAssignableFrom(property.PropertyType));
+                property.Name == targetProperty.Name && property.CanRead &&
+                targetProperty.PropertyType.IsAssignableFrom(property.PropertyType));
             if (sourceProperty is null)
                 continue;
 
