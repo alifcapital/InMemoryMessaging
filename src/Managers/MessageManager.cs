@@ -242,7 +242,7 @@ internal class MessageManager(
             var failedMessage = CreateFailedMessage(message, payload, failures);
             await failedMessageRepository.AddAsync(failedMessage, CancellationToken.None);
             
-            activity?.AddTag(InMemoryMessagingTraceInstrumentation.EventIdTag, failedMessage.Id);
+            activity?.SetTag(InMemoryMessagingTraceInstrumentation.EventIdTag, failedMessage.Id);
             
             return failedMessage.Id;
         }

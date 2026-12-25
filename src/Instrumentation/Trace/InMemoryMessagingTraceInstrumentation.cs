@@ -68,7 +68,7 @@ public struct InMemoryMessagingTraceInstrumentation
         var activity = ActivitySource.StartActivity(name, kind, parentContext);
         if (activity == null) return null;
         
-        activity.AddTag(SpanTypeTagName, SpanTypeValue);
+        activity.SetTag(SpanTypeTagName, SpanTypeValue);
         activity.SetTag(EventTypeTag, messageType);
 
         return activity;
