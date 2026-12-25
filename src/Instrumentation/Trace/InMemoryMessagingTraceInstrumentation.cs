@@ -15,7 +15,7 @@ public struct InMemoryMessagingTraceInstrumentation
     internal const string InstrumentationName = "InMemoryMessaging";
     
     /// <summary>
-    /// The tag to add the payload of event to a trace. Since it will use to add an OpenTelemetry event, it should be uppercase.
+    /// The tag to add the event payload to a trace. Since it is used to add an OpenTelemetry event, it should be uppercase.
     /// </summary>
     public const string EventPayloadTag = "Event.Payload";
     
