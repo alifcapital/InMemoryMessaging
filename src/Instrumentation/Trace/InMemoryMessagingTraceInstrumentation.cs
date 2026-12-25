@@ -65,11 +65,12 @@ public struct InMemoryMessagingTraceInstrumentation
 
         var traceParentId = Activity.Current?.Id;
         ActivityContext.TryParse(traceParentId, null, out ActivityContext parentContext);
-        var activity = ActivitySource.StartActivity(name, kind, parentContext);
-        if (activity == null) return null;
-        
-        activity.SetTag(SpanTypeTagName, SpanTypeValue);
-        activity.SetTag(EventTypeTag, messageType);
+        var tags = new ActivityTagsCollection
+        {
+            { SpanTypeTagName, SpanTypeValue },
+            { EventTypeTag, messageType }
+        };
+        var activity = ActivitySource.StartActivity(name, kind, parentContext, tags);
 
         return activity;
     }

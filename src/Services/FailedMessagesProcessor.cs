@@ -153,7 +153,7 @@ internal sealed class FailedMessagesProcessor(
         IMessage publishedMessage, IServiceProvider serviceProvider, MessageActionRequest request)
     {
         using var activity = InMemoryMessagingTraceInstrumentation.StartActivity(
-            $"DomainEvent: Retrying handler(s) of the '{message.MessageName}' memory message.");
+            $"DomainEvent: Retrying handler(s) of the '{message.MessageName}' memory message.", message.MessageName);
 
         List<HandlerFailure> failures;
         try
