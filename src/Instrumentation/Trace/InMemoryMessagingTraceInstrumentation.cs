@@ -27,7 +27,7 @@ public struct InMemoryMessagingTraceInstrumentation
     /// <summary>
     /// The tag to add the messaging system name to a trace for being able to filter the spans from the tracing system.
     /// </summary>
-    public const string SpanTypeTagName = "messaging.system";
+    public const string TraceMessagingTagName = "messaging.system";
     
     /// <summary>
     /// The tag to add the event type to a trace
@@ -67,7 +67,7 @@ public struct InMemoryMessagingTraceInstrumentation
         ActivityContext.TryParse(traceParentId, null, out ActivityContext parentContext);
         var tags = new ActivityTagsCollection
         {
-            { SpanTypeTagName, SpanTypeValue },
+            { TraceMessagingTagName, SpanTypeValue },
             { EventTypeTag, messageType }
         };
         var activity = ActivitySource.StartActivity(name, kind, parentContext, tags);
